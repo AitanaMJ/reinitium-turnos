@@ -1,0 +1,58 @@
+# Producción: PostgreSQL + API FastAPI + Nginx (frontend estático, proxy y HTTPS).
+# Uso: cp .env.example .env  (completar)  &&  docker compose up -d --build
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [internal]
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - media:/app/media
+    networks: [internal]
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      SERVER_NAME: ${SERVER_NAME}
+    depends_on: [backend]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/certbot/conf:/etc/letsencrypt:ro
+      - ./infra/certbot/www:/var/www/certbot:ro
+    networks: [internal]
+
+  certbot:
+    image: certbot/certbot:v3.0.1
+    profiles: [certs]
+    volumes:
+      - ./infra/certbot/conf:/etc/letsencrypt
+      - ./infra/certbot/www:/var/www/certbot
+
+volumes:
+  pgdata:
+  media:
+
+networks:
+  internal:

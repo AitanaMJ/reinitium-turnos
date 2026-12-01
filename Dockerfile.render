@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1
+# Imagen ÚNICA para la demo en Render: la API FastAPI sirve también el frontend compilado, así la página
+# pública, el panel y la API comparten dominio (cookies de sesión y CSRF sin CORS). Ver docs/DEPLOY-RENDER.md.
+# El despliegue con VPS (docker-compose.yml + Nginx) no cambia.
+
+FROM node:22-alpine AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+# Sin mapas de código ni archivos .md en lo que se publica.
+RUN npm run build && find dist \( -name "*.md" -o -name "*.map" \) -delete
+
+FROM python:3.13-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+WORKDIR /app
+RUN groupadd --system app && useradd --system --gid app --home /app app
+COPY backend/requirements.txt .
+RUN pip install -r requirements.txt
+COPY backend/alembic.ini backend/pyproject.toml ./
+COPY backend/alembic ./alembic
+COPY backend/app ./app
+COPY deploy/render/start.sh ./start.sh
+COPY --from=web /web/dist ./web
+# Disco efímero en Render: las imágenes subidas se guardan en PostgreSQL.
+ENV FRONTEND_DIST=/app/web MEDIA_STORAGE=database
+USER app
+EXPOSE 10000
+CMD ["sh", "./start.sh"]

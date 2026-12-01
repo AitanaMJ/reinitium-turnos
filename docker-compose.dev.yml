@@ -1,0 +1,17 @@
+# Desarrollo: sólo PostgreSQL en Docker (backend y frontend corren localmente con recarga en caliente).
+# Uso: docker compose -f docker-compose.dev.yml up -d
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: reinitium
+      POSTGRES_USER: reinitium
+      # Definir DEV_POSTGRES_PASSWORD en el entorno (o en un .env junto a este archivo, no versionado).
+      POSTGRES_PASSWORD: ${DEV_POSTGRES_PASSWORD:?Definí DEV_POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+      - ./infra/dev-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+volumes:
+  pgdata_dev:

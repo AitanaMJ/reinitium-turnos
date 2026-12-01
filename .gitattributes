@@ -1,0 +1,3 @@
+# Scripts que se ejecutan en Linux (Render / Docker): siempre LF.
+*.sh text eol=lf
+Dockerfile* text eol=lf

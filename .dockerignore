@@ -1,0 +1,22 @@
+# Nada de secretos, datos ni artefactos locales en el contexto de build (Dockerfile.render).
+**/.env
+**/.env.*
+!**/.env.example
+.git
+backups/
+**/*.dump
+**/*.sql.gz
+**/*.log
+.dev-*.log
+backend/.venv/
+backend/media/
+**/__pycache__/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+infra/certs/
+infra/certbot/

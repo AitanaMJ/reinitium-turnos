@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /turno/
+Disallow: /api/
+
+Sitemap: https://reinitium.com.ar/sitemap.xml
